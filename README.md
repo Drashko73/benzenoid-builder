@@ -39,8 +39,8 @@ pipeline — without hand-editing coordinates.
 - **Parameters.** C–C and C–H bond lengths, orientation convention, file name, comment
   line, atomic numbers or element symbols.
 - **Current-density prediction** (optional). With a prediction service configured, one
-  click sends the `.xyz` to it and downloads the predicted current density as a `.vtk`
-  file. See [Current-density prediction](#current-density-prediction).
+  click sends the `.xyz` to it and shows the predicted current density as coloured arrows
+  over the molecule, to zoom, read off, and save as `.vtk` or PNG. See [Current-density prediction](#current-density-prediction).
 - Undo / redo, keyboard shortcuts, light and dark themes. No account; without a
   prediction service it is a purely static page.
 
@@ -135,6 +135,11 @@ same coordinates in a compact row-range form.
 square grid 1 bohr above the molecular plane (0.5 bohr spacing, at least 8 bohr past the
 outermost atom) and returns a legacy-VTK structured grid that ParaView or VisIt can open.
 See [`server/README.md`](server/README.md) for exporting the model and running the container.
+
+The page draws the answer as arrows over the molecule it was made for: colour and length show
+the strength, from zero to that prediction's maximum, and arrows below 5% of it are hidden.
+The view can be zoomed and read point by point, and saves the `.vtk` or a PNG of what it shows.
+The last prediction can be reopened until the page is reloaded.
 
 The model takes at most 150 atoms, so _Predict_ is disabled for larger molecules (the `.xyz`
 export still works up to 1 000). Above 144 atoms, the size of the largest training molecule,

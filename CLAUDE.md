@@ -39,10 +39,12 @@ src/core/       Pure TypeScript, NO DOM. The chemistry engine.
   presets.ts      named molecules (ring lists extracted from DFT geometries)
   xyz.ts          .xyz writer/parser, cells JSON codec
   urlState.ts     share-link (URL hash) codec
+  vtk.ts          reader for the predicted current density (.vtk text -> vector field)
 src/ui/         React application.
   state/useBuilder.ts   reducer: cells (Set of "q,r" keys), params, view, undo/redo, URL sync
   canvas/               HoneycombCanvas (SVG, pan/zoom, paint), MoleculeLayer (ball-and-stick)
-  preview/              ExportPreview: the molecule in the export frame with axes/scale bar
+  preview/              ExportPreview: the molecule in the export frame with axes/scale bar;
+                        PredictionViewer: predicted current density as arrows (arrows.ts)
   sidebar/              Summary, Validation, Presets, Parameters, Export, Predict panels
   download.ts           file download, clipboard, SVG->PNG
 tests/          Vitest. tests/fixtures/*.xyz are GENERATED reference files (see manifest.json).
@@ -102,6 +104,9 @@ conventions. Changing any of them silently breaks those consumers;
   service is optional: the Predict panel only renders when `VITE_PREDICT_URL` is set at
   build time (repo variable `PREDICT_URL` for Pages), and it sends the default `toXyz`
   output (atomic numbers).
+- A prediction keeps the molecule it was requested for (`Prediction` in `PredictionViewer.tsx`):
+  never draw a field over the current selection, which may have been edited since. An answer
+  that cannot be drawn is downloaded instead of dropped.
 - Element extensibility: `elements.ts` + `BuildParams.terminal` (site key -> element) are
   the extension point for substituents. The writer and the renderer already handle any
   registered element; only the UI is missing.

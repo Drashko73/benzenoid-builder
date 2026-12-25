@@ -109,22 +109,101 @@ describe('Predict', () => {
     vi.unstubAllGlobals();
   });
 
-  it('posts the .xyz and downloads the returned .vtk', async () => {
+  /** A 1 × 2 grid in the service's layout. */
+  const VTK = [
+    '# vtk DataFile Version 3.0',
+    'Predicted current density vector field',
+    'ASCII',
+    '',
+    'DATASET STRUCTURED_GRID',
+    'DIMENSIONS 1 2 1',
+    'POINTS 2 float',
+    '    -1.000000  0.250000  0.529177',
+    '     1.000000  0.250000  0.529177',
+    '',
+    'POINT_DATA 2',
+    'VECTORS point_vectors float',
+    '     0.000000  0.098000  0.000000',
+    '     0.000000 -0.049000  0.000000',
+    '',
+  ].join('\n');
+
+  /** Benzene on screen, and a service that gives these answers in turn. */
+  function setup(...answers: (() => Response | Promise<Response>)[]) {
     window.history.replaceState(null, '', '/#c=0:0');
     vi.stubEnv('VITE_PREDICT_URL', 'https://predict.test/');
-    const fetchMock = vi.fn(async () => new Response('# vtk DataFile Version 3.0\n'));
+    const fetchMock = vi.fn(async () => answers.shift()!());
     vi.stubGlobal('fetch', fetchMock);
     // jsdom has no object URLs.
-    URL.createObjectURL = () => 'blob:x';
+    const createObjectURL = vi.fn(() => 'blob:x');
+    URL.createObjectURL = createObjectURL;
     URL.revokeObjectURL = () => {};
     render(<App />);
-    fireEvent.click(screen.getByRole('button', { name: /predict current density/i }));
-    await waitFor(() =>
-      expect(screen.getByRole('status')).toHaveTextContent('Downloaded C6H6.vtk'),
-    );
+    return { fetchMock, createObjectURL };
+  }
+  const predict = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Predict current density' }));
+  const viewer = () => screen.findByRole('dialog', { name: 'Current density · C6H6' });
+
+  it('opens the viewer without downloading', async () => {
+    const { fetchMock, createObjectURL } = setup(() => new Response(VTK));
+    expect(screen.queryByRole('button', { name: 'Show last prediction' })).toBeNull();
+    predict();
+    expect(await viewer()).toBeInTheDocument();
+    expect(createObjectURL).not.toHaveBeenCalled();
     const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
     expect(url).toBe('https://predict.test/predict');
     expect(String(init.body).startsWith('    12\n')).toBe(true);
+  });
+
+  it('reopens the last prediction', async () => {
+    setup(() => new Response(VTK));
+    predict();
+    await viewer();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Show last prediction' }));
+    expect(await viewer()).toBeInTheDocument();
+  });
+
+  it('shows the molecule that was sent, not the one edited meanwhile', async () => {
+    let answer!: (r: Response) => void;
+    setup(() => new Promise<Response>((resolve) => (answer = resolve)));
+    predict();
+    fireEvent.change(screen.getByLabelText('Named molecule'), { target: { value: 'coronene' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Load' })[0]);
+    expect(screen.getByTitle('C24H12')).toBeInTheDocument();
+    answer(new Response(VTK));
+    const dialog = await viewer();
+    expect(dialog.querySelectorAll('.atom')).toHaveLength(12);
+  });
+
+  it('keeps the last result when a new prediction fails', async () => {
+    setup(
+      () => new Response(VTK),
+      () => Response.json({ detail: 'the model is busy' }, { status: 422 }),
+    );
+    predict();
+    await viewer();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    predict();
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Prediction failed: the model is busy'),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Show last prediction' }));
+    expect(await viewer()).toBeInTheDocument();
+  });
+
+  it('downloads an answer it cannot draw', async () => {
+    const { createObjectURL } = setup(() => new Response('# vtk DataFile Version 3.0\n'));
+    predict();
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Could not draw the prediction, so C6H6.vtk was downloaded instead',
+      ),
+    );
+    expect(createObjectURL).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   it('does not offer prediction above the model atom limit', () => {

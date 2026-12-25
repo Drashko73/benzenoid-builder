@@ -392,7 +392,7 @@ export function App() {
           {toast}
         </div>
       )}
-      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} canPredict={!!predictUrl} />
     </div>
   );
 }

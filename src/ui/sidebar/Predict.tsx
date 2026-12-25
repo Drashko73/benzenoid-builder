@@ -1,6 +1,7 @@
 import { useState } from 'react';
-import { PREDICT_MAX_ATOMS, TRAINED_MAX_ATOMS, toXyz } from '../../core';
+import { PREDICT_MAX_ATOMS, TRAINED_MAX_ATOMS, parseVtk, toXyz } from '../../core';
 import { downloadText } from '../download';
+import { PredictionViewer, type Prediction } from '../preview/PredictionViewer';
 import { fileStem, type Builder } from '../state/useBuilder';
 
 interface Props {
@@ -17,12 +18,15 @@ interface Props {
 const TIMEOUT_MS = 300_000;
 
 /**
- * Sends the molecule's .xyz to the prediction service and downloads the
- * predicted current density as a .vtk file (legacy VTK structured grid).
+ * Sends the molecule's .xyz to the prediction service and shows the predicted
+ * current density. The result keeps the molecule it was made for, so later
+ * edits cannot put the arrows over a different one.
  */
 export function Predict({ builder, endpoint, notify }: Props) {
   const { molecule, validation, canExport, state } = builder;
   const [busy, setBusy] = useState(false);
+  const [last, setLast] = useState<Prediction | null>(null);
+  const [open, setOpen] = useState(false);
   const stem = fileStem(state.name, molecule.formula);
   const nAtoms = molecule.atoms.length;
   const blockedReason = !canExport
@@ -30,6 +34,18 @@ export function Predict({ builder, endpoint, notify }: Props) {
     : nAtoms > PREDICT_MAX_ATOMS
       ? `${nAtoms} atoms — the model handles at most ${PREDICT_MAX_ATOMS}`
       : null;
+
+  const show = (vtk: string) => {
+    try {
+      const title = state.name.trim() || molecule.formula;
+      setLast({ molecule, title, stem, vtk, field: parseVtk(vtk) });
+      setOpen(true);
+    } catch {
+      // It may have taken minutes: hand over the file rather than lose it.
+      downloadText(vtk, `${stem}.vtk`);
+      notify(`Could not draw the prediction, so ${stem}.vtk was downloaded instead`);
+    }
+  };
 
   const predict = async () => {
     setBusy(true);
@@ -48,8 +64,7 @@ export function Predict({ builder, endpoint, notify }: Props) {
           .catch(() => null);
         throw new Error(typeof detail === 'string' ? detail : `server answered ${res.status}`);
       }
-      downloadText(await res.text(), `${stem}.vtk`);
-      notify(`Downloaded ${stem}.vtk`);
+      show(await res.text());
     } catch (err) {
       const e = err as Error;
       const reason =
@@ -66,16 +81,26 @@ export function Predict({ builder, endpoint, notify }: Props) {
 
   return (
     <section className="panel predict" aria-label="Predict">
-      <div className="button-row">
+      <div className="button-row wrap">
         <button
           type="button"
           className="btn primary"
           onClick={predict}
           disabled={blockedReason !== null || busy}
-          title={blockedReason ?? `Predict the current density and download ${stem}.vtk`}
+          title={blockedReason ?? 'Predict the current density and show it here'}
         >
-          {busy ? 'Predicting…' : '⬇ Predict current density (.vtk)'}
+          {busy ? 'Predicting…' : 'Predict current density'}
         </button>
+        {last && (
+          <button
+            type="button"
+            className="btn"
+            onClick={() => setOpen(true)}
+            title={`Current density of ${last.title}`}
+          >
+            Show last prediction
+          </button>
+        )}
       </div>
       {canExport && nAtoms > PREDICT_MAX_ATOMS && (
         <p className="hint blocked">
@@ -91,8 +116,9 @@ export function Predict({ builder, endpoint, notify }: Props) {
       )}
       <p className="hint">
         The model predicts the induced current density on a plane 1 bohr above the molecule. The
-        result is a VTK structured grid for ParaView or VisIt.
+        result opens here as arrows, and can be saved as a .vtk file for ParaView or VisIt.
       </p>
+      {last && <PredictionViewer prediction={last} open={open} onClose={() => setOpen(false)} />}
     </section>
   );
 }
