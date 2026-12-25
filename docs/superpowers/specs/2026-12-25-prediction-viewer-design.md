@@ -45,7 +45,7 @@ arrow.
 
 ## Rules
 
-- **Arrows:** one per grid point, drawn above the atoms. Length and colour follow the in-plane
+- **Arrows:** one per grid point, centred on it and drawn above the atoms. Length and colour follow the in-plane
   strength. Points below 5% of the maximum are not drawn, but hover still reads them.
 - **Colours:** dark blue, light blue, pale yellow, orange, dark red, from 0 to this prediction's
   maximum. The backdrop is dark slate in both themes, because the pale colours vanish on white.

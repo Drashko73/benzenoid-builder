@@ -38,10 +38,12 @@ export function arrowPaths(field: VectorField, length: number): string[] {
   for (let i = 0; i < field.x.length; i++) {
     const fraction = Math.hypot(field.vx[i], field.vy[i]) / field.max;
     if (fraction < MIN_FRACTION) continue;
-    const x = field.x[i];
-    const y = field.y[i];
     const dx = field.vx[i] * k;
     const dy = field.vy[i] * k;
+    // Centred on the grid point: an arrow starting there would show the current
+    // up to half an arrow downstream of where it flows.
+    const x = field.x[i] - dx / 2;
+    const y = field.y[i] - dy / 2;
     const at = (along: number, across: number) =>
       `${(x + dx * along - dy * across).toFixed(3)} ${(y + dy * along + dx * across).toFixed(3)}`;
     const step = Math.min(COLOR_STEPS - 1, Math.floor(COLOR_STEPS * fraction));

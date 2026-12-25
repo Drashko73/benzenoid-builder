@@ -27,10 +27,12 @@ const arrowCount = (paths: string[]) =>
   paths.join('').split('M').length / 2 - 0.5;
 
 describe('arrowPaths', () => {
-  it('points the arrow along the vector', () => {
+  // Starting the arrow at its point instead shifts the whole picture downstream,
+  // which makes a current circling the molecule look twisted off its bonds.
+  it('centres the arrow on its grid point, along the vector', () => {
     const paths = arrowPaths(fieldOf([[1, 2, 0, 5]]), 1);
     expect(paths).toHaveLength(COLOR_STEPS);
-    expect(shaft(paths[COLOR_STEPS - 1])).toEqual([1, 2, 1, 3]);
+    expect(shaft(paths[COLOR_STEPS - 1])).toEqual([1, 1.5, 1, 2.5]);
   });
 
   it('scales length and colour with strength', () => {
@@ -41,8 +43,8 @@ describe('arrowPaths', () => {
       ]),
       1,
     );
-    expect(shaft(paths[31])).toEqual([0, 0, 1, 0]);
-    expect(shaft(paths[16])).toEqual([0, 0, -0.5, 0]);
+    expect(shaft(paths[31])).toEqual([-0.5, 0, 0.5, 0]);
+    expect(shaft(paths[16])).toEqual([0.25, 0, -0.25, 0]);
   });
 
   it('skips arrows below 5% of the maximum', () => {
