@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { encodeState, hexFlake } from '../src/core';
 import { App } from '../src/ui/App';
 
 function svg(): SVGSVGElement {
@@ -90,5 +91,64 @@ describe('App', () => {
     expect(screen.getByText('1 enclosed ring not selected')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Fill enclosed rings' }));
     expect(screen.getByTitle('C24H12')).toBeInTheDocument();
+  });
+
+  it('does not offer prediction unless a service is configured', () => {
+    // Explicit, so a developer's .env.local cannot change the outcome.
+    vi.stubEnv('VITE_PREDICT_URL', '');
+    render(<App />);
+    expect(screen.queryByRole('button', { name: /predict/i })).toBeNull();
+    vi.unstubAllEnvs();
+  });
+});
+
+describe('Predict', () => {
+  afterEach(() => {
+    cleanup();
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('posts the .xyz and downloads the returned .vtk', async () => {
+    window.history.replaceState(null, '', '/#c=0:0');
+    vi.stubEnv('VITE_PREDICT_URL', 'https://predict.test/');
+    const fetchMock = vi.fn(async () => new Response('# vtk DataFile Version 3.0\n'));
+    vi.stubGlobal('fetch', fetchMock);
+    // jsdom has no object URLs.
+    URL.createObjectURL = () => 'blob:x';
+    URL.revokeObjectURL = () => {};
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /predict current density/i }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('Downloaded C6H6.vtk'),
+    );
+    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://predict.test/predict');
+    expect(String(init.body).startsWith('    12\n')).toBe(true);
+  });
+
+  it('does not offer prediction above the model atom limit', () => {
+    window.history.replaceState(null, '', `/#${encodeState({ cells: hexFlake(4) })}`); // 180 atoms
+    vi.stubEnv('VITE_PREDICT_URL', 'https://predict.test');
+    render(<App />);
+    expect(screen.getByRole('button', { name: /download \.xyz/i })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /predict current density/i })).toBeDisabled();
+    expect(screen.getByText(/Prediction unavailable: 180 atoms/)).toBeInTheDocument();
+  });
+
+  it('shows the server error message', async () => {
+    window.history.replaceState(null, '', '/#c=0:0');
+    vi.stubEnv('VITE_PREDICT_URL', 'https://predict.test');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => Response.json({ detail: 'only H and C are supported' }, { status: 422 })),
+    );
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /predict current density/i }));
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent(
+        'Prediction failed: only H and C are supported',
+      ),
+    );
   });
 });

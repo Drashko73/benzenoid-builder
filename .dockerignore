@@ -1,0 +1,6 @@
+node_modules/
+dist/
+server/
+deploy/out/
+.git/
+.env.local

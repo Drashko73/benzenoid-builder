@@ -28,6 +28,8 @@ jobs:
       - run: npm run build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
+          # Optional: the prediction service. Empty hides the Predict panel.
+          VITE_PREDICT_URL: ${{ vars.PREDICT_URL }}
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

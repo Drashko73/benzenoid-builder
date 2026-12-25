@@ -1,0 +1,29 @@
+# Self-hosted builder + prediction API on one plain-HTTP port.
+# Expects the images loaded (docker load -i images.tar.gz) and the weights at ./model/model.onnx.
+services:
+  web:
+    image: benzenoid-web:latest
+    ports:
+      - '${WEB_PORT:-8080}:80'
+    depends_on:
+      - predict
+    restart: unless-stopped
+
+  predict:
+    image: current-density-api:latest
+    # Reached only through the web container's /api/ proxy; no port of its own.
+    volumes:
+      - ./model:/model:ro
+    mem_limit: 1g
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -11,6 +11,7 @@ import { downloadText } from './download';
 import { HelpDialog } from './HelpDialog';
 import { ExportPreview } from './preview/ExportPreview';
 import { Export } from './sidebar/Export';
+import { Predict } from './sidebar/Predict';
 import { Parameters } from './sidebar/Parameters';
 import { Presets } from './sidebar/Presets';
 import { Summary } from './sidebar/Summary';
@@ -41,6 +42,8 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export function App() {
   const builder = useBuilder();
   const { state, dispatch, molecule, validation, cells } = builder;
+  // Unset (the default), the app is a pure editor with no network calls.
+  const predictUrl = (import.meta.env.VITE_PREDICT_URL as string | undefined)?.trim();
   const canvasRef = useRef<CanvasHandle>(null);
   const previewRef = useRef<SVGSVGElement>(null);
   const [hoverCell, setHoverCell] = useState<Cell | null>(null);
@@ -357,6 +360,12 @@ export function App() {
           />
           <h2 className="panel-title">Export</h2>
           <Export builder={builder} previewRef={previewRef} notify={notify} />
+          {predictUrl && (
+            <>
+              <h2 className="panel-title">Predict</h2>
+              <Predict builder={builder} endpoint={predictUrl} notify={notify} />
+            </>
+          )}
           <h2 className="panel-title">Presets</h2>
           <Presets onLoad={loadPreset} />
           <h2 className="panel-title">Parameters</h2>

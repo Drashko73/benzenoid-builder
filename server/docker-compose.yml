@@ -1,0 +1,23 @@
+services:
+  predict:
+    build: .
+    ports:
+      - '8000:8000'
+    volumes:
+      - ./model:/model:ro
+    environment:
+      # The page(s) allowed to call the API, comma-separated.
+      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS:-http://localhost:5173}
+    mem_limit: 1g
+    restart: unless-stopped
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')",
+        ]
+      interval: 30s
+      timeout: 5s
+      retries: 3

@@ -38,8 +38,11 @@ pipeline — without hand-editing coordinates.
   need more than 8 000 characters is kept out of the URL and shared as cells JSON instead).
 - **Parameters.** C–C and C–H bond lengths, orientation convention, file name, comment
   line, atomic numbers or element symbols.
-- Undo / redo, keyboard shortcuts, light and dark themes. No server, no account: it is a
-  static page.
+- **Current-density prediction** (optional). With a prediction service configured, one
+  click sends the `.xyz` to it and downloads the predicted current density as a `.vtk`
+  file. See [Current-density prediction](#current-density-prediction).
+- Undo / redo, keyboard shortcuts, light and dark themes. No account; without a
+  prediction service it is a purely static page.
 
 ![Validation: an enclosed ring is flagged with a Fill button](docs/screenshots/validation.png)
 
@@ -125,12 +128,41 @@ same coordinates in a compact row-range form.
 | `Shift` + drag                                  | erase rings                                        |
 | `?`                                             | help                                               |
 
+## Current-density prediction
+
+`server/` holds a small inference service: a FastAPI app that runs the trained model
+(exported to ONNX) on the `.xyz` the builder writes. It evaluates the current density on a
+square grid 1 bohr above the molecular plane (0.5 bohr spacing, at least 8 bohr past the
+outermost atom) and returns a legacy-VTK structured grid that ParaView or VisIt can open.
+See [`server/README.md`](server/README.md) for exporting the model and running the container.
+
+The model takes at most 150 atoms, so _Predict_ is disabled for larger molecules (the `.xyz`
+export still works up to 1 000). Above 144 atoms, the size of the largest training molecule,
+the panel notes that the prediction is an extrapolation.
+
+The front end shows the _Predict_ panel only when it is built with the service URL:
+
+```bash
+VITE_PREDICT_URL=http://localhost:8000 npm run dev
+```
+
+For the GitHub Pages build, set the repository variable `PREDICT_URL`
+(_Settings → Secrets and variables → Actions → Variables_). The page is served over HTTPS, so
+the service must be reachable at an `https://` URL, and its `ALLOWED_ORIGINS` must include the
+Pages origin. Without `PREDICT_URL` the Pages site is a plain editor.
+
+To run everything on your own server without HTTPS, use the self-hosted bundle in
+[`deploy/`](deploy/README.md): the builder and the API behind one nginx on a single HTTP port,
+packaged as one archive by `sh deploy/package.sh`.
+
 ## Project layout
 
 ```
 src/core/     chemistry engine, no DOM: lattice geometry, orientation, validation,
               presets and families, .xyz writer, share-link codec
 src/ui/       React application: honeycomb canvas, sidebar panels, export preview
+server/       optional prediction service (FastAPI + ONNX Runtime), not needed by the app
+deploy/       self-hosted bundle: the builder + the API behind nginx on one HTTP port
 tests/        Vitest suites; tests/fixtures/*.xyz are reference files the core must reproduce
 scripts/      gen-fixtures.py (regenerate fixtures), screenshots.mjs (README images), favicon.mjs
 ```
