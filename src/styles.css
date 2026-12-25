@@ -855,8 +855,8 @@ dialog.viewer::backdrop {
 
 /* Slate in both themes: the pale arrow colours vanish on white. */
 .viewer-plot {
-  --bond: #aeb4c2;
-  --bond-h: #8f96a8;
+  --bond: #7e8496;
+  --bond-h: #7e8496;
   --atom-outline: #2b2f3d;
 
   flex: 1;
@@ -876,13 +876,18 @@ dialog.viewer::backdrop {
   cursor: grabbing;
 }
 
+/* The element colour is set inline, and carbon's is too dark for this backdrop. */
+.viewer-plot .atom.el-C {
+  fill: #9a9fae !important;
+}
+
 .viewer-bg {
   fill: #3f4456;
 }
 
 .arrows path {
   fill: none;
-  stroke-width: 0.035;
+  stroke-width: 0.03;
   pointer-events: none;
 }
 

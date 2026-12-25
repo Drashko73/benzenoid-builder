@@ -7,7 +7,7 @@ export const MIN_FRACTION = 0.05;
 
 /** Dark blue, light blue, pale yellow, orange, dark red. */
 const COLOR_STOPS = [
-  [16, 24, 140],
+  [28, 44, 180],
   [76, 178, 240],
   [250, 243, 190],
   [240, 132, 56],
