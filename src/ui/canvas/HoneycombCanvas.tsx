@@ -122,7 +122,12 @@ export const HoneycombCanvas = forwardRef<CanvasHandle, Props>(function Honeycom
   // Space bar switches the left button to panning.
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      if (e.code === 'Space' && !isTypingTarget(e.target)) {
+      // In a dialog, Space has to press the focused button.
+      if (
+        e.code === 'Space' &&
+        !isTypingTarget(e.target) &&
+        !document.querySelector('dialog[open]')
+      ) {
         setSpaceHeld(true);
         e.preventDefault();
       }

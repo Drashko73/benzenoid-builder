@@ -26,6 +26,11 @@ import type { BuildParams, Cell, Molecule, ValidationIssue, ValidationResult } f
  */
 export const MAX_ATOMS = 1000;
 
+/** The prediction model takes at most this many atoms (it drops the rest). */
+export const PREDICT_MAX_ATOMS = 150;
+/** Largest molecule the prediction model was trained on (C114H30); above this it extrapolates. */
+export const TRAINED_MAX_ATOMS = 144;
+
 /** Below this H–H distance the planar model is physically wrong (fjord regions: 0.57 Å). */
 export const HH_CLASH_ERROR = 1.0;
 /** Below this the hydrogens are crowded; an ordinary bay region sits at 1.75 Å. */

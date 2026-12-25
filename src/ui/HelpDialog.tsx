@@ -3,9 +3,11 @@ import { useEffect, useRef } from 'react';
 interface Props {
   open: boolean;
   onClose: () => void;
+  /** Whether a prediction service is configured. */
+  canPredict: boolean;
 }
 
-export function HelpDialog({ open, onClose }: Props) {
+export function HelpDialog({ open, onClose, canPredict }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -92,6 +94,18 @@ export function HelpDialog({ open, onClose }: Props) {
           default, rotated so its long axis lies along x, so the same molecule always comes out in
           the same frame.
         </p>
+        {canPredict && (
+          <>
+            <h3>Predicted current density</h3>
+            <p>
+              <b>Predict current density</b> sends the molecule to the prediction service and shows
+              the answer as arrows: direction is where the induced current flows, colour and length
+              how strong it is. Arrows below 5% of the strongest are hidden. The colours run from
+              zero to each prediction&apos;s own maximum, so compare molecules by the numbers, not
+              the colours. The last result stays available until the page is reloaded.
+            </p>
+          </>
+        )}
         <form method="dialog" className="button-row">
           <button type="submit" className="btn primary">
             Close

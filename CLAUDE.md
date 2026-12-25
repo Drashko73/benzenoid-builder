@@ -5,8 +5,9 @@ Guidance for Claude Code (and humans) working in this repository.
 ## What this is
 
 A static web app (React + TypeScript + Vite) for drawing **benzenoid molecules** on a
-honeycomb grid and exporting them as `.xyz` files. It is a standalone tool: the README
-and the UI describe it on its own terms and do not reference other projects. The
+honeycomb grid and exporting them as `.xyz` files, plus an optional current-density
+prediction (`.vtk`) through the inference service in `server/`. It is a standalone tool: the
+README and the UI describe it on its own terms and do not reference other projects. The
 geometry and file format are pinned by reference fixtures (see below) and must stay
 **byte-compatible with them**.
 
@@ -33,19 +34,24 @@ src/core/       Pure TypeScript, NO DOM. The chemistry engine.
   elements.ts     element registry (symbol, Z, colour, bond length to C), formula formatting
   lattice.ts      integer honeycomb lattice -> Cartesian; buildMolecule(cells, params)
   orient.ts       centroid + principal-axis orientation (port of _principal_rotation)
-  validate.ts     connectivity, enclosed rings, H-H clashes, MAX_ATOMS sanity cap (1000)
+  validate.ts     connectivity, enclosed rings, H-H clashes, MAX_ATOMS (1000), PREDICT_MAX_ATOMS (150)
   shapes.ts       families: acene, zigzag, hexFlake, rectFlake
   presets.ts      named molecules (ring lists extracted from DFT geometries)
   xyz.ts          .xyz writer/parser, cells JSON codec
   urlState.ts     share-link (URL hash) codec
+  vtk.ts          reader for the predicted current density (.vtk text -> vector field)
 src/ui/         React application.
   state/useBuilder.ts   reducer: cells (Set of "q,r" keys), params, view, undo/redo, URL sync
   canvas/               HoneycombCanvas (SVG, pan/zoom, paint), MoleculeLayer (ball-and-stick)
-  preview/              ExportPreview: the molecule in the export frame with axes/scale bar
-  sidebar/              Summary, Validation, Presets, Parameters, Export panels
+  preview/              ExportPreview: the molecule in the export frame with axes/scale bar;
+                        PredictionViewer: predicted current density as arrows (arrows.ts)
+  sidebar/              Summary, Validation, Presets, Parameters, Export, Predict panels
   download.ts           file download, clipboard, SVG->PNG
 tests/          Vitest. tests/fixtures/*.xyz are GENERATED reference files (see manifest.json).
 scripts/        gen-fixtures.py, screenshots.mjs, favicon.mjs (regenerates public/favicon.svg)
+server/         optional FastAPI + ONNX Runtime inference service (serve-only; see server/README.md)
+deploy/         self-hosted bundle: web.Dockerfile (app + nginx proxying /api/ to predict),
+                docker-compose.yml, package.sh -> deploy/out/benzenoid-selfhost.tar.gz (gitignored)
 ```
 
 ## Conventions that must not drift
@@ -73,8 +79,11 @@ conventions. Changing any of them silently breaks those consumers;
   `%6d%22.6f%12.6f%12.6f` with **atomic numbers**, LF, trailing newline. `formatFixed`
   keeps Python's `-0.000000`. Element symbols are an opt-in (`symbols: true`), never the default.
 - **Size**: `MAX_ATOMS = 1000` in `validate.ts` is a sanity cap for the editor (largest
-  synthesised benzenoid: 264 atoms). Do not add limits derived from any particular
-  downstream consumer; this tool is general-purpose.
+  synthesised benzenoid: 264 atoms); the canvas is unbounded (the user tried a bounded board
+  and found it too small). Prediction has its own limits, applied only in the Predict panel:
+  `PREDICT_MAX_ATOMS = 150` (the model drops atoms past 150) disables it, and above
+  `TRAINED_MAX_ATOMS = 144` (largest training molecule) it notes the prediction is an
+  extrapolation. Do not tie the export cap or the canvas size to the model.
 - **Cells JSON** `{"cells": [[q,r],...]}` is consumed by external scripts — keep it stable.
 
 ## Working rules
@@ -90,8 +99,14 @@ conventions. Changing any of them silently breaks those consumers;
   persistent parameter should be added there with a default-omitting encoding. The hash is
   never written when it would exceed `MAX_SHARE_HASH_LENGTH` (8000) — browsers and mail
   clients truncate long URLs — and the legacy `q,r;q,r` form must keep decoding.
-- Keep the app self-contained: no references to specific downstream projects, models or
-  datasets in the UI, README or comments (the user asked for this explicitly).
+- Keep the app self-contained: no references to specific downstream projects or datasets
+  in the UI, README or comments (the user asked for this explicitly). The prediction
+  service is optional: the Predict panel only renders when `VITE_PREDICT_URL` is set at
+  build time (repo variable `PREDICT_URL` for Pages), and it sends the default `toXyz`
+  output (atomic numbers).
+- A prediction keeps the molecule it was requested for (`Prediction` in `PredictionViewer.tsx`):
+  never draw a field over the current selection, which may have been edited since. An answer
+  that cannot be drawn is downloaded instead of dropped.
 - Element extensibility: `elements.ts` + `BuildParams.terminal` (site key -> element) are
   the extension point for substituents. The writer and the renderer already handle any
   registered element; only the UI is missing.

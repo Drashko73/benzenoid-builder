@@ -28,3 +28,6 @@ Thumbs.db
 # Python scratch (scripts/gen-fixtures.py)
 __pycache__/
 *.pyc
+
+# Self-hosted bundle (deploy/package.sh); contains the private model weights
+deploy/out/

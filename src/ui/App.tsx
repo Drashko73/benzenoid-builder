@@ -11,6 +11,7 @@ import { downloadText } from './download';
 import { HelpDialog } from './HelpDialog';
 import { ExportPreview } from './preview/ExportPreview';
 import { Export } from './sidebar/Export';
+import { Predict } from './sidebar/Predict';
 import { Parameters } from './sidebar/Parameters';
 import { Presets } from './sidebar/Presets';
 import { Summary } from './sidebar/Summary';
@@ -41,6 +42,8 @@ function isTypingTarget(target: EventTarget | null): boolean {
 export function App() {
   const builder = useBuilder();
   const { state, dispatch, molecule, validation, cells } = builder;
+  // Unset (the default), the app is a pure editor with no network calls.
+  const predictUrl = (import.meta.env.VITE_PREDICT_URL as string | undefined)?.trim();
   const canvasRef = useRef<CanvasHandle>(null);
   const previewRef = useRef<SVGSVGElement>(null);
   const [hoverCell, setHoverCell] = useState<Cell | null>(null);
@@ -97,7 +100,8 @@ export function App() {
   // Keyboard shortcuts.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target)) return;
+      // An open dialog hides the editor: its shortcuts would act on it unseen.
+      if (isTypingTarget(e.target) || document.querySelector('dialog[open]')) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault();
@@ -357,6 +361,12 @@ export function App() {
           />
           <h2 className="panel-title">Export</h2>
           <Export builder={builder} previewRef={previewRef} notify={notify} />
+          {predictUrl && (
+            <>
+              <h2 className="panel-title">Predict</h2>
+              <Predict builder={builder} endpoint={predictUrl} notify={notify} />
+            </>
+          )}
           <h2 className="panel-title">Presets</h2>
           <Presets onLoad={loadPreset} />
           <h2 className="panel-title">Parameters</h2>
@@ -382,7 +392,7 @@ export function App() {
           {toast}
         </div>
       )}
-      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <HelpDialog open={helpOpen} onClose={() => setHelpOpen(false)} canPredict={!!predictUrl} />
     </div>
   );
 }

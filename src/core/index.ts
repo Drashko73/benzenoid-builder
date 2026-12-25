@@ -7,3 +7,4 @@ export * from './shapes';
 export * from './presets';
 export * from './xyz';
 export * from './urlState';
+export * from './vtk';

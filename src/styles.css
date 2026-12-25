@@ -814,6 +814,117 @@ dialog.help::backdrop {
   font-size: 12.5px;
 }
 
+/* ---- prediction viewer --------------------------------------------------- */
+dialog.viewer {
+  width: min(1200px, calc(100vw - 32px));
+  max-width: none;
+  height: calc(100dvh - 32px);
+  max-height: 900px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+/* Only while open: a display value would override the closed dialog's none. */
+dialog.viewer[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+dialog.viewer::backdrop {
+  background: rgba(0, 0, 0, 0.45);
+}
+
+.viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.viewer-header h2 {
+  min-width: 0;
+  overflow: hidden;
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Slate in both themes: the pale arrow colours vanish on white. */
+.viewer-plot {
+  --bond: #7e8496;
+  --bond-h: #7e8496;
+  --atom-outline: #2b2f3d;
+
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: #3f4456;
+}
+
+.viewer-plot svg {
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+
+.viewer-plot svg:active {
+  cursor: grabbing;
+}
+
+/* The element colour is set inline, and carbon's is too dark for this backdrop. */
+.viewer-plot .atom.el-C {
+  fill: #9a9fae !important;
+}
+
+.viewer-bg {
+  fill: #3f4456;
+}
+
+.arrows path {
+  fill: none;
+  stroke-width: 0.03;
+  pointer-events: none;
+}
+
+.viewer-mark {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 0.03;
+}
+
+.viewer-legend text {
+  font-family: var(--font);
+  font-size: 12px;
+  fill: #f1f3f8;
+}
+
+.viewer-legend line {
+  stroke: #f1f3f8;
+  stroke-width: 2;
+}
+
+.viewer-reading {
+  color: var(--text-muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.viewer-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewer-gap {
+  flex: 1;
+}
+
 /* ---- narrow screens ----------------------------------------------------- */
 @media (max-width: 900px) {
   body {
