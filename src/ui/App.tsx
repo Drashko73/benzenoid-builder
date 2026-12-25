@@ -100,7 +100,8 @@ export function App() {
   // Keyboard shortcuts.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (isTypingTarget(e.target)) return;
+      // An open dialog hides the editor: its shortcuts would act on it unseen.
+      if (isTypingTarget(e.target) || document.querySelector('dialog[open]')) return;
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === 'z') {
         e.preventDefault();
