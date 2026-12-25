@@ -35,7 +35,8 @@ arrow.
 
 - **Predict panel:** the button reads "Predict current density". On success the viewer opens and
   nothing downloads by itself. A "Show last prediction" button reopens the latest result until the
-  page is reloaded.
+  page is reloaded. It is disabled while a prediction runs, because the open viewer would cover
+  that prediction's outcome.
 - **Viewer:** a large dialog titled with the molecule's name or formula. It has the plot, a colour
   bar, a scale bar in Å, an arrow-size slider, an "Atoms" checkbox, and Fit, Download .vtk,
   Download PNG and Close buttons. Escape closes it.
@@ -58,7 +59,7 @@ arrow.
 ## Errors
 
 - A failed request behaves as today, and the previous result is kept.
-- If the file cannot be read or has no non-zero arrows, the `.vtk` is downloaded with a message, so
+- If the file cannot be read or has no non-zero arrows, the `.vtk` is downloaded with a message saying why, so
   a prediction that took minutes is not lost.
 - A failed PNG export shows its message inside the viewer, since the toast is hidden behind it.
 

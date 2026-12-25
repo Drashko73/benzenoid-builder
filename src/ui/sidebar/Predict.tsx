@@ -40,10 +40,10 @@ export function Predict({ builder, endpoint, notify }: Props) {
       const title = state.name.trim() || molecule.formula;
       setLast({ molecule, title, stem, vtk, field: parseVtk(vtk) });
       setOpen(true);
-    } catch {
+    } catch (err) {
       // It may have taken minutes: hand over the file rather than lose it.
       downloadText(vtk, `${stem}.vtk`);
-      notify(`Could not draw the prediction, so ${stem}.vtk was downloaded instead`);
+      notify(`Could not draw it: ${(err as Error).message}. Downloaded ${stem}.vtk instead`);
     }
   };
 
@@ -96,6 +96,8 @@ export function Predict({ builder, endpoint, notify }: Props) {
             type="button"
             className="btn"
             onClick={() => setOpen(true)}
+            // The open viewer would cover the outcome of the running prediction.
+            disabled={busy}
             title={`Current density of ${last.title}`}
           >
             Show last prediction

@@ -178,6 +178,29 @@ describe('Predict', () => {
     expect(dialog.querySelectorAll('.atom')).toHaveLength(12);
   });
 
+  // The viewer would cover the outcome of the running prediction, and its
+  // reading would point into a grid that is swapped underneath it.
+  it('does not reopen the last result while a prediction runs', async () => {
+    setup(
+      () => new Response(VTK),
+      () => new Promise<Response>(() => {}),
+    );
+    predict();
+    await viewer();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.getByRole('button', { name: 'Show last prediction' })).toBeEnabled();
+    predict();
+    expect(screen.getByRole('button', { name: 'Show last prediction' })).toBeDisabled();
+  });
+
+  it('says so when the answer is a web page', async () => {
+    setup(() => new Response('<!doctype html><html></html>'));
+    predict();
+    await waitFor(() =>
+      expect(screen.getByRole('status')).toHaveTextContent('the answer is not a prediction file'),
+    );
+  });
+
   it('keeps the last result when a new prediction fails', async () => {
     setup(
       () => new Response(VTK),
@@ -199,7 +222,7 @@ describe('Predict', () => {
     predict();
     await waitFor(() =>
       expect(screen.getByRole('status')).toHaveTextContent(
-        'Could not draw the prediction, so C6H6.vtk was downloaded instead',
+        'Could not draw it: the answer is not a prediction file. Downloaded C6H6.vtk instead',
       ),
     );
     expect(createObjectURL).toHaveBeenCalledOnce();

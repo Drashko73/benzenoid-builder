@@ -69,7 +69,8 @@ const ARROW_LENGTH = 1;
 const HOVER_DISTANCE = 0.3;
 /** Å kept free around the molecule when fitting. */
 const FIT_PADDING = 2;
-const MIN_SCALE = 4;
+/** Small enough to fit the longest predictable molecule (61 Å) on a phone. */
+const MIN_SCALE = 2;
 const MAX_SCALE = 400;
 /** Room kept free on the right for the colour bar, in pixels. */
 const BAR_SPACE = 84;
@@ -240,6 +241,7 @@ function Plot({ prediction }: { prediction: Prediction }) {
           viewBox={`0 0 ${size.width} ${size.height}`}
           role="img"
           aria-label={`Predicted current density of ${title}`}
+          onContextMenu={(e) => e.preventDefault()}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={endPointer}

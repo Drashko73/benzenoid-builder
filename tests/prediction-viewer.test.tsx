@@ -102,6 +102,52 @@ describe('PredictionViewer', () => {
   });
 });
 
+describe('PredictionViewer on a phone', () => {
+  const WIDTH = 309;
+  const HEIGHT = 540;
+  /** The colour bar's share of the width. */
+  const BAR = 84;
+
+  beforeEach(() => {
+    // jsdom has no layout, so give the plot its size.
+    vi.spyOn(Element.prototype, 'clientWidth', 'get').mockReturnValue(WIDTH);
+    vi.spyOn(Element.prototype, 'clientHeight', 'get').mockReturnValue(HEIGHT);
+  });
+  afterEach(() => {
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it('fits the longest molecule a prediction allows', () => {
+    const molecule = buildMolecule(Array.from({ length: 24 }, (_, q) => [q, 0] as const));
+    expect(molecule.atoms).toHaveLength(150);
+    render(<PredictionViewer prediction={{ ...prediction, molecule }} open onClose={() => {}} />);
+    const transform = document.querySelector('.viewer-plot svg > g')!.getAttribute('transform')!;
+    const scale = Number(/scale\(([\d.]+)/.exec(transform)![1]);
+    expect(scale * molecule.extent.width).toBeLessThanOrEqual(WIDTH - BAR);
+  });
+
+  it('reads the grid point under the pointer', () => {
+    // Benzene is centred on the origin, and fitting centres it beside the colour bar.
+    const field = {
+      x: Float64Array.of(0, 5),
+      y: Float64Array.of(0, 5),
+      vx: Float64Array.of(0.03, 0.1),
+      vy: Float64Array.of(0.04, 0),
+      max: 0.1,
+    };
+    render(<PredictionViewer prediction={{ ...prediction, field }} open onClose={() => {}} />);
+    const plot = document.querySelector('.viewer-plot svg')!;
+    fireEvent.pointerMove(plot, { clientX: (WIDTH - BAR) / 2, clientY: HEIGHT / 2, pointerId: 1 });
+    expect(screen.getByText('Strength 0.0500 at x 0.00, y 0.00 Å')).toBeInTheDocument();
+  });
+
+  it('keeps the browser menu out of a right-button drag', () => {
+    render(<PredictionViewer prediction={prediction} open onClose={() => {}} />);
+    expect(fireEvent.contextMenu(document.querySelector('.viewer-plot svg')!)).toBe(false);
+  });
+});
+
 describe('editor shortcuts', () => {
   afterEach(cleanup);
 
